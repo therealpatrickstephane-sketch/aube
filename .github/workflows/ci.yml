@@ -1,0 +1,13 @@
+name: CI
+on:
+  pull_request:
+    branches: [develop, main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose build
+      - run: docker compose up -d --wait
+      - run: curl --retry 10 --retry-delay 3 --retry-all-errors -f http://localhost:8080/api/health
