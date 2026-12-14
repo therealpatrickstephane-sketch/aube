@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
 import { Account, Publish, type Session } from "./Account";
+import { Comments } from "./Comments";
 
 type Meditation = { id: number; title: string; verse: string; body: string; youtubeId?: string; createdAt: string };
 
@@ -51,6 +52,7 @@ function App() {
                 {session?.role === "admin" && <button onClick={() => remove(m.id)}>{lang === "fr" ? "Supprimer" : "Delete"}</button>}
                 <p>{m.body}</p>
                 {m.youtubeId && <iframe src={`https://www.youtube-nocookie.com/embed/${m.youtubeId}`} title={m.title} allowFullScreen />}
+                <Comments id={m.id} lang={lang} session={session} onExpired={() => save(null)} />
               </div>
             </article>
           ))}

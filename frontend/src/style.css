@@ -18,3 +18,7 @@ form { display:grid; gap:14px; background:#fff; padding:24px; border-radius:16px
 label { display:grid; gap:4px; font-weight:600; }
 input, textarea { font:inherit; padding:10px 12px; border:1px solid #c9c9d6; border-radius:8px; }
 main button { border-color:var(--night); color:var(--night); }
+article p { white-space:pre-line; overflow-wrap:anywhere; }
+section { margin-top:20px; }
+.comment { border-left:3px solid var(--dawn); padding-left:12px; margin:16px 0; }
+article button { margin-top:12px; }

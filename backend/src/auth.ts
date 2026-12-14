@@ -59,3 +59,10 @@ export async function initUsers() {
   if (!c) throw new Error("ADMIN_EMAIL ou ADMIN_PASSWORD invalide");
   await db.execute("INSERT IGNORE INTO users (email, password_hash, role) VALUES (?, ?, 'admin')", [c.email, await bcrypt.hash(c.password, 12)]);
 }
+
+export const userOnly: RequestHandler = (req, res, next) => {
+  try {
+    res.locals.user = jwt.verify((req.headers.authorization ?? "").replace("Bearer ", ""), secret);
+    next();
+  } catch { res.status(401).json({ error: "unauthorized" }); }
+};

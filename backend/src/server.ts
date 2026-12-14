@@ -2,11 +2,13 @@ import express from "express";
 import type mysql from "mysql2/promise";
 import { db } from "./db.js";
 import { auth, adminOnly, initUsers } from "./auth.js";
+import { comments, initComments } from "./comments.js";
 
 const app = express();
 app.use(express.json({ limit: "100kb" }));
 app.set("trust proxy", 1);
 app.use("/api/auth", auth);
+app.use("/api", comments);
 
 const youtube = /^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})(?:[?&#].*)?$/;
 app.post("/api/meditations", adminOnly, async (req, res, next) => {
@@ -52,4 +54,5 @@ if (!found.length) {
   ]);
 }
 await initUsers();
+await initComments();
 app.listen(4000, () => console.log("API sur le port 4000"));
