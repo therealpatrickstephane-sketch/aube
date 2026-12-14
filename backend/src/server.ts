@@ -1,16 +1,29 @@
 import express from "express";
-import mysql from "mysql2/promise";
-
-const db = mysql.createPool({
-  host: process.env.DB_HOST ?? "localhost",
-  user: "aube",
-  password: process.env.DB_PASSWORD,
-  database: "aube",
-  charset: "utf8mb4",
-});
+import type mysql from "mysql2/promise";
+import { db } from "./db.js";
+import { auth, adminOnly, initUsers } from "./auth.js";
 
 const app = express();
 app.use(express.json({ limit: "100kb" }));
+app.set("trust proxy", 1);
+app.use("/api/auth", auth);
+
+const youtube = /^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})(?:[?&#].*)?$/;
+app.post("/api/meditations", adminOnly, async (req, res, next) => {
+  try {
+    const [title, verse, body, url] = ["title", "verse", "body", "url"].map(k => String(req.body?.[k] ?? "").trim());
+    const id = url ? youtube.exec(url)?.[1] : null;
+    if (!title || title.length > 200 || !verse || verse.length > 100 || !body || body.length > 10000 || id === undefined)
+      return void res.status(400).json({ error: "invalid" });
+    await db.execute("INSERT INTO meditations (title, verse, body, youtube_id) VALUES (?, ?, ?, ?)", [title, verse, body, id]);
+    res.status(201).json({ ok: true });
+  } catch (e) { next(e); }
+});
+app.delete("/api/meditations/:id", adminOnly, async (req, res, next) => {
+  try { await db.execute("DELETE FROM meditations WHERE id = ?", [Number(req.params.id) || 0]); res.status(204).end(); }
+  catch (e) { next(e); }
+});
+
 app.get("/api/health", async (_req, res) => {
   try { await db.query("SELECT 1"); res.json({ ok: true }); }
   catch { res.status(503).json({ ok: false }); }
@@ -38,4 +51,5 @@ if (!found.length) {
     "Avant les tâches du jour, prends un moment de silence. Qu'est-ce que tu cherches à porter seul aujourd'hui ?",
   ]);
 }
+await initUsers();
 app.listen(4000, () => console.log("API sur le port 4000"));
