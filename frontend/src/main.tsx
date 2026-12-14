@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
+import { Account, Publish, type Session } from "./Account";
 
 type Meditation = { id: number; title: string; verse: string; body: string; youtubeId?: string; createdAt: string };
 
@@ -14,13 +15,21 @@ function App() {
   const [items, setItems] = useState<Meditation[] | null>(null);
   const [failed, setFailed] = useState(false);
   const t = text[lang];
+  const [session, setSession] = useState<Session | null>(() => {
+    try { return JSON.parse(localStorage.getItem("session") ?? "null"); } catch { return null; }
+  });
+  const save = (s: Session | null) => { setSession(s); localStorage.setItem("session", JSON.stringify(s)); };
+  const reload = () => fetch("/api/meditations")
+    .then(r => (r.ok ? r.json() : Promise.reject()))
+    .then(setItems)
+    .catch(() => setFailed(true));
+  const remove = async (id: number) => {
+    if (!window.confirm(lang === "fr" ? "Supprimer cette méditation ?" : "Delete this meditation?")) return;
+    const r = await fetch(`/api/meditations/${id}`, { method: "DELETE", headers: { Authorization: `Bearer ${session?.token}` } });
+    if (r.status === 401) save(null); else reload();
+  };
 
-  useEffect(() => {
-    fetch("/api/meditations")
-      .then(r => (r.ok ? r.json() : Promise.reject()))
-      .then(setItems)
-      .catch(() => setFailed(true));
-  }, []);
+  useEffect(() => { reload(); }, []);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
   return (
@@ -31,12 +40,15 @@ function App() {
         <p>{t.intro}</p>
       </header>
       <main>
+        <Account lang={lang} session={session} onChange={save} />
+        {session?.role === "admin" && <Publish lang={lang} token={session.token} onDone={reload} onExpired={() => save(null)} />}
         {failed ? <p>{t.error}</p> : !items ? <p>{t.loading}</p> : !items.length ? <p>{t.empty}</p> :
           items.map(m => (
             <article key={m.id}>
               <aside>{m.verse}<time>{new Date(m.createdAt).toLocaleDateString(lang)}</time></aside>
               <div>
                 <h2>{m.title}</h2>
+                {session?.role === "admin" && <button onClick={() => remove(m.id)}>{lang === "fr" ? "Supprimer" : "Delete"}</button>}
                 <p>{m.body}</p>
                 {m.youtubeId && <iframe src={`https://www.youtube-nocookie.com/embed/${m.youtubeId}`} title={m.title} allowFullScreen />}
               </div>
